@@ -251,11 +251,11 @@ Vagrant.configure("2") do |config|
       # Only install the dashboard after provisioning the last worker (and when enabled).
       if i == NUM_WORKER_NODES
         if settings["software"]["dashboard"] and settings["software"]["dashboard"] != ""
-          node.vm.provision "shell" do |s|
-            s.name= "dashboard"
-            s.privileged= false
-            s.path= "scripts/dashboard.sh"
-          end
+          #node.vm.provision "shell" do |s|
+          #  s.name= "dashboard"
+          #  s.privileged= false
+          #  s.path= "scripts/dashboard.sh"
+          #end
           node.vm.provision "shell" do |s|
             s.name= "image_registry"
             s.privileged= false
