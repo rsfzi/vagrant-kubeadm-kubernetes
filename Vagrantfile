@@ -257,6 +257,11 @@ Vagrant.configure("2") do |config|
           #  s.path= "scripts/dashboard.sh"
           #end
           node.vm.provision "shell" do |s|
+            s.name= "dashboard"
+            s.privileged= false
+            s.path= "scripts/service_account.sh"
+          end
+          node.vm.provision "shell" do |s|
             s.name= "image_registry"
             s.privileged= false
             s.path= "scripts/image_registry.sh"
