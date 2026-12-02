@@ -71,6 +71,12 @@ Vagrant.configure("2") do |config|
     vb.default_nic_type = "virtio"
   end
 
+  config.vm.provider "libvirt" do |lv, override|
+    lv.memorybacking :access, mode: "shared"
+    lv.memorybacking :source, type: "memfd"
+    override.vm.synced_folder ".", "/vagrant", type: "virtiofs"
+  end
+
   if settings["nodes"]["control"]
   config.vm.define "controlplane" do |controlplane|
     controlplane.vm.hostname = "controlplane"
@@ -80,14 +86,25 @@ Vagrant.configure("2") do |config|
         controlplane.vm.synced_folder shared_folder["host_path"], shared_folder["vm_path"]
       end
     end
+    [:libvirt, :virtualbox].each do |provider|
+    	controlplane.vm.provider provider do |p|
+          p.cpus = settings["nodes"]["control"]["cpu"]
+          p.memory = settings["nodes"]["control"]["memory"]
+    	end
+    end
+
     controlplane.vm.provider "virtualbox" do |vb|
-        vb.cpus = settings["nodes"]["control"]["cpu"]
-        vb.memory = settings["nodes"]["control"]["memory"]
         if CLUSTER_NAME != ""
           vb.customize ["modifyvm", :id, "--groups", ("/" + CLUSTER_NAME)]
         end
         vb.customize ["modifyvm", :id, "--cableconnected1", "on"]
     end
+    #controlplane.vm.provider "libvirt" do |lv, override|
+    #    lv.memorybacking :access, mode: "shared"
+    #    lv.memorybacking :source, type: "memfd"
+    #    override.vm.synced_folder ".", "/vagrant", type: "virtiofs"
+    #end
+
     controlplane.vm.provision "shell" do |s|
       s.name= "copy public cluster key"
       s.privileged= false
@@ -149,26 +166,32 @@ Vagrant.configure("2") do |config|
           node.vm.synced_folder shared_folder["host_path"], shared_folder["vm_path"]
         end
       end
-      node.vm.provider "virtualbox" do |vb|
+
+      [:libvirt, :virtualbox].each do |provider|
+        node.vm.provider provider do |p|
           if settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]
             if settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["cpu"]
-              vb.cpus = settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["cpu"]
+              p.cpus = settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["cpu"]
             else
-              vb.cpus = settings["nodes"]["workers"]["cpu"]
+              p.cpus = settings["nodes"]["workers"]["cpu"]
             end
             if settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["memory"]
-              vb.memory = settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["memory"]
+              p.memory = settings["nodes"]["workers"]["#{WORKER_PREFIX}node0#{i}"]["memory"]
             else
-              vb.memory = settings["nodes"]["workers"]["memory"]
+              pmemory = settings["nodes"]["workers"]["memory"]
             end
           else
-            vb.cpus = settings["nodes"]["workers"]["cpu"]
-            vb.memory = settings["nodes"]["workers"]["memory"]
+            p.cpus = settings["nodes"]["workers"]["cpu"]
+            p.memory = settings["nodes"]["workers"]["memory"]
           end
+        end
+      end
+      node.vm.provider "virtualbox" do |vb|
           if CLUSTER_NAME != ""
             vb.customize ["modifyvm", :id, "--groups", ("/" + CLUSTER_NAME)]
           end
       end
+
       config.vm.provision "shell", name: "base packages", inline: <<-SHELL
         apt-get install -y nfs-common
       SHELL

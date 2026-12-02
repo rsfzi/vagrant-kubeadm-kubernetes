@@ -27,6 +27,7 @@ if [ -d $config_path ]; then
 else
   mkdir -p $config_path
 fi
+chmod 1777 $config_path
 
 cp -i /etc/kubernetes/admin.conf $config_path/config
 touch $config_path/join.sh
