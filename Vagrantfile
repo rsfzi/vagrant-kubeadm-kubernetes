@@ -99,11 +99,6 @@ Vagrant.configure("2") do |config|
         end
         vb.customize ["modifyvm", :id, "--cableconnected1", "on"]
     end
-    #controlplane.vm.provider "libvirt" do |lv, override|
-    #    lv.memorybacking :access, mode: "shared"
-    #    lv.memorybacking :source, type: "memfd"
-    #    override.vm.synced_folder ".", "/vagrant", type: "virtiofs"
-    #end
 
     controlplane.vm.provision "shell" do |s|
       s.name= "copy public cluster key"
